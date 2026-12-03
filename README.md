@@ -3,7 +3,7 @@
 Listen to active noise control with **DP-CRN**, a compact dual-path BiLSTM convolutional recurrent network for deep active noise control:
 https://bytebard42.github.io/-deepanc-demo/
 
-The page plays the simulated error-microphone signal without ANC, with FxLMS, and with DP-CRN, for engine noise and for speech in engine noise (5 dB SNR). Every clip in an example shares one gain, so loudness differences are the real cancellation.
+The page plays the simulated error-microphone signal without ANC, with FxLMS, and with DP-CRN: for engine, factory, babble and speech-shaped noise, a noise that changes mid-signal, and speech in engine, factory and babble noise (5 dB SNR). Every clip in an example shares one gain, so loudness differences are the real cancellation.
 
 - `index.html`: the listening page
 - `audio/`: 16 kHz WAV clips; `img/`: their spectrograms
