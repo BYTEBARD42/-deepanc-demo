@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Listen to active noise control with DP-CRN: the error-microphone signal without ANC, with FxLMS and with DP-CRN.">
+<title>DP-CRN Listening Room</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column; each example is a stack of clip rows (label + numbers | player | spectrogram). */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #17202b;
+  --muted: #5b6878;
+  --line: #d9dfe6;
+  --accent: #2456c9;
+  --good: #1f7a4d;
+  --bad: #b2452c;
+  --font-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161d; --surface: #18202a; --ink: #e6ebf1; --muted: #98a4b3; --line: #2b3542;
+    --accent: #7ea2ff; --good: #5cc28d; --bad: #f08a6f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161d; --surface: #18202a; --ink: #e6ebf1; --muted: #98a4b3; --line: #2b3542;
+  --accent: #7ea2ff; --good: #5cc28d; --bad: #f08a6f; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.5rem 3rem;
+}
+main { max-width: 60rem; margin: 0 auto; display: grid; gap: 2.5rem; }
+header { display: grid; gap: 0.6rem; max-width: 44rem; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.35rem; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 40rem; }
+.how { display: grid; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--line); padding-left: 0.9rem; }
+section { display: grid; gap: 1rem; }
+.section-head { display: grid; gap: 0.35rem; }
+.meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.clips { display: grid; gap: 0.75rem; }
+.clip {
+  display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 0.75rem 1.25rem; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.9rem 1rem;
+}
+.clip.ours { border-color: var(--accent); }
+.who { display: grid; gap: 0.25rem; min-width: 0; }
+.name { font-weight: 600; }
+.ours .name { color: var(--accent); }
+.desc { font-size: 0.85rem; color: var(--muted); }
+.nums { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chip { font-family: var(--font-mono); font-size: 0.75rem; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.4rem; color: var(--muted); }
+.chip.good { color: var(--good); border-color: currentColor; }
+.chip.bad { color: var(--bad); border-color: currentColor; }
+.media { display: grid; gap: 0.5rem; min-width: 0; }
+audio { width: 100%; height: 2.25rem; }
+.media img { width: 100%; max-width: 100%; height: auto; border-radius: 3px; display: block; }
+footer { font-size: 0.85rem; color: var(--muted); display: grid; gap: 0.4rem; max-width: 44rem; }
+code { font-family: var(--font-mono); font-size: 0.85em; }
+@media (max-width: 640px) { .clip { grid-template-columns: minmax(0, 1fr); } }
+.papers { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.papers a { font-size: 0.9rem; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 0.3rem 0.7rem; text-decoration: none; background: var(--surface); }
+.papers a:hover, .papers a:focus-visible { border-color: var(--accent); }
+footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="eyebrow">DP-CRN · active noise control · simulated error microphone</div>
+    <h1>Hear what the error microphone hears</h1>
+    <p class="lede">Each clip is the signal at the error microphone of the simulated room: first without ANC, then with FxLMS and with our DP-CRN models. A quieter clip means more noise was cancelled.</p>
+    <div class="how">
+      <p>Use headphones. Play “No ANC” first, then the others, without touching the volume.</p>
+      <p>Every clip in a section is scaled by the same gain, so the loudness differences are the real cancellation. The simulated levels (around 0.001) are boosted to a listenable level.</p>
+    </div>
+    <div class="papers">
+      <a href="papers/DP-CRN_paper_full.pdf">Paper (full, PDF)</a>
+      <a href="papers/DP-CRN_paper_short.pdf">Paper (short, PDF)</a>
+    </div>
+  </header>
+
+  <section aria-labelledby="noise-h">
+    <div class="section-head">
+      <h2 id="noise-h">Engine noise only</h2>
+      <p class="meta">NOISEX-92 engine noise · loudspeaker η² = 0.1 · one 6 s test signal · NMSE = 10·log₁₀(Σe²/Σd²)</p>
+    </div>
+    <div class="clips">
+      <div class="clip">
+        <div class="who"><span class="name">No ANC</span><span class="desc">Primary noise d(t) reaching the ear.</span>
+          <div class="nums"><span class="chip">reference · −13.4 dBFS</span></div></div>
+        <div class="media"><audio id="a-noise-noanc" controls preload="none" src="audio/noise_no_anc.wav"></audio><img src="img/noise_no_anc.png" alt="Spectrogram of the engine noise without ANC"></div>
+      </div>
+      <div class="clip">
+        <div class="who"><span class="name">FxLMS</span><span class="desc">Adaptive filter, 512 taps. Starts from zero and converges over a few seconds.</span>
+          <div class="nums"><span class="chip">NMSE −7.1 dB</span></div></div>
+        <div class="media"><audio id="a-noise-fxlms" controls preload="none" src="audio/noise_fxlms.wav"></audio><img src="img/noise_fxlms.png" alt="Spectrogram with FxLMS"></div>
+      </div>
+      <div class="clip ours">
+        <div class="who"><span class="name">DP-CRN-n (ours)</span><span class="desc">Trained on noise to cancel everything. Works from the first frame.</span>
+          <div class="nums"><span class="chip good">NMSE −15.5 dB</span></div></div>
+        <div class="media"><audio id="a-noise-n" controls preload="none" src="audio/noise_dpcrn_n.wav"></audio><img src="img/noise_dpcrn_n.png" alt="Spectrogram with DP-CRN-n"></div>
+      </div>
+      <div class="clip ours">
+        <div class="who"><span class="name">DP-CRN-ns (ours)</span><span class="desc">Trained on noisy speech to keep speech. With no speech present it still removes most of the noise.</span>
+          <div class="nums"><span class="chip good">NMSE −11.3 dB</span></div></div>
+        <div class="media"><audio id="a-noise-ns" controls preload="none" src="audio/noise_dpcrn_ns.wav"></audio><img src="img/noise_dpcrn_ns.png" alt="Spectrogram with DP-CRN-ns"></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="speech-h">
+    <div class="section-head">
+      <h2 id="speech-h">Speech in engine noise, 5 dB SNR</h2>
+      <p class="meta">TIMIT speech + engine noise · η² = 0.1 · second number = error against the clean-speech target p∗v (lower is better)</p>
+    </div>
+    <div class="clips">
+      <div class="clip">
+        <div class="who"><span class="name">No ANC</span><span class="desc">Speech and noise as they reach the ear.</span>
+          <div class="nums"><span class="chip">reference · −22.5 dBFS</span></div></div>
+        <div class="media"><audio id="a-sp-noanc" controls preload="none" src="audio/speech_no_anc.wav"></audio><img src="img/speech_no_anc.png" alt="Spectrogram of noisy speech without ANC"></div>
+      </div>
+      <div class="clip">
+        <div class="who"><span class="name">Clean-speech target</span><span class="desc">The speech alone at the error microphone: what perfect selective ANC would leave.</span>
+          <div class="nums"><span class="chip">target p∗v</span></div></div>
+        <div class="media"><audio id="a-sp-target" controls preload="none" src="audio/speech_target.wav"></audio><img src="img/speech_target.png" alt="Spectrogram of the clean speech target"></div>
+      </div>
+      <div class="clip">
+        <div class="who"><span class="name">FxLMS</span><span class="desc">Cancels the speech together with the noise.</span>
+          <div class="nums"><span class="chip">vs d −4.7 dB</span><span class="chip bad">vs target +2.0 dB</span></div></div>
+        <div class="media"><audio id="a-sp-fxlms" controls preload="none" src="audio/speech_fxlms.wav"></audio><img src="img/speech_fxlms.png" alt="Spectrogram of noisy speech with FxLMS"></div>
+      </div>
+      <div class="clip ours">
+        <div class="who"><span class="name">DP-CRN-n (ours)</span><span class="desc">Cancels everything, speech included. Quietest clip, but the speech is gone.</span>
+          <div class="nums"><span class="chip">vs d −13.1 dB</span><span class="chip bad">vs target +4.8 dB</span></div></div>
+        <div class="media"><audio id="a-sp-n" controls preload="none" src="audio/speech_dpcrn_n.wav"></audio><img src="img/speech_dpcrn_n.png" alt="Spectrogram of noisy speech with DP-CRN-n"></div>
+      </div>
+      <div class="clip ours">
+        <div class="who"><span class="name">DP-CRN-ns (ours)</span><span class="desc">Removes the noise and keeps the speech. Compare with the clean-speech target.</span>
+          <div class="nums"><span class="chip">vs d −1.2 dB</span><span class="chip good">vs target −7.0 dB</span></div></div>
+        <div class="media"><audio id="a-sp-ns" controls preload="none" src="audio/speech_dpcrn_ns.wav"></audio><img src="img/speech_dpcrn_ns.png" alt="Spectrogram of noisy speech with DP-CRN-ns"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Simulation: 3 × 4 × 2 m room, image-method room responses (T60 = 0.2 s), scaled-error-function loudspeaker. Models: <code>crn_n_cos60_spec</code> and <code>crn_ns_cos60_spec</code>, 16 kHz, 6 s per clip.</p>
+    <p>Spectrograms share one colour range per section (top 60 dB of the no-ANC signal).</p>
+    <p>Ayush Kumar (2301EC08) · Arpit Raj (2301EC07) · supervised by Dr. Somanath Pradhan</p>
+  </footer>
+</main>
+
+<script>
+  // play one clip at a time
+  document.querySelectorAll("audio").forEach((a) => {
+    a.addEventListener("play", () => {
+      document.querySelectorAll("audio").forEach((b) => { if (b !== a) b.pause(); });
+    });
+  });
+</script>
+</body>
+</html>
